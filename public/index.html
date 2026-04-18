@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Laundry Order Management</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f5f6fa; color: #333; }
+
+  header {
+    background: #2c3e8c;
+    color: white;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 { font-size: 20px; font-weight: 600; }
+  header p  { font-size: 13px; opacity: 0.8; }
+
+  nav {
+    background: #fff;
+    border-bottom: 1px solid #e0e0e0;
+    display: flex;
+    gap: 4px;
+    padding: 0 24px;
+  }
+  nav button {
+    padding: 12px 20px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 14px;
+    color: #666;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+  }
+  nav button.active {
+    color: #2c3e8c;
+    border-bottom-color: #2c3e8c;
+    font-weight: 600;
+  }
+
+  .tab { display: none; padding: 24px; max-width: 1000px; margin: 0 auto; }
+  .tab.active { display: block; }
+
+  /* Dashboard cards */
+  .dashboard-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    text-align: center;
+  }
+  .card .num { font-size: 32px; font-weight: 700; color: #2c3e8c; }
+  .card .label { font-size: 13px; color: #888; margin-top: 4px; }
+
+  /* Forms */
+  .form-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    margin-bottom: 24px;
+  }
+  .form-card h2 { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #2c3e8c; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  label { display: block; font-size: 13px; color: #555; margin-bottom: 6px; font-weight: 500; }
+  input, select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus { border-color: #2c3e8c; }
+
+  /* Garment rows */
+  #garment-rows { margin-bottom: 16px; }
+  .garment-row {
+    display: grid;
+    grid-template-columns: 1fr 80px auto;
+    gap: 10px;
+    margin-bottom: 10px;
+    align-items: end;
+  }
+  .garment-row button {
+    height: 38px;
+    background: #fee2e2;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    color: #dc2626;
+    font-size: 18px;
+    padding: 0 12px;
+  }
+
+  /* Buttons */
+  .btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: opacity 0.2s;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn-primary { background: #2c3e8c; color: white; }
+  .btn-outline { background: white; color: #2c3e8c; border: 1px solid #2c3e8c; }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-add { background: #e8eef9; color: #2c3e8c; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; font-size: 13px; font-weight: 500; }
+
+  /* Orders table */
+  .filters { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: flex-end; }
+  .filters input, .filters select { width: auto; min-width: 160px; }
+
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  th { background: #f0f3ff; padding: 12px 14px; text-align: left; font-size: 13px; color: #555; font-weight: 600; }
+  td { padding: 12px 14px; font-size: 13px; border-top: 1px solid #f0f0f0; vertical-align: middle; }
+  tr:hover td { background: #fafbff; }
+
+  /* Status badges */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .badge-RECEIVED   { background: #dbeafe; color: #1e40af; }
+  .badge-PROCESSING { background: #fef3c7; color: #92400e; }
+  .badge-READY      { background: #d1fae5; color: #065f46; }
+  .badge-DELIVERED  { background: #e5e7eb; color: #374151; }
+
+  /* Bill preview */
+  .bill-preview {
+    background: #f0f3ff;
+    border-radius: 10px;
+    padding: 16px;
+    margin-top: 16px;
+    display: none;
+  }
+  .bill-preview .total { font-size: 20px; font-weight: 700; color: #2c3e8c; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: #1e293b; color: white;
+    padding: 12px 20px; border-radius: 10px;
+    font-size: 14px; opacity: 0; pointer-events: none;
+    transition: opacity 0.3s; z-index: 999;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Price list */
+  .price-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .price-chip {
+    background: #e8eef9; color: #2c3e8c;
+    padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;
+  }
+
+  /* Garment detail in table */
+  .garment-list { list-style: none; }
+  .garment-list li { color: #666; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🧺 Laundry Order Management</h1>
+    <p>Manage dry cleaning orders efficiently</p>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('dashboard')">Dashboard</button>
+  <button onclick="showTab('new-order')">New Order</button>
+  <button onclick="showTab('orders')">All Orders</button>
+</nav>
+
+<div id="toast"></div>
+
+<!-- DASHBOARD TAB -->
+<div id="tab-dashboard" class="tab active">
+  <div class="dashboard-cards" id="dash-cards">
+    <div class="card"><div class="num" id="d-total">—</div><div class="label">Total Orders</div></div>
+    <div class="card"><div class="num" id="d-revenue">—</div><div class="label">Total Revenue</div></div>
+    <div class="card"><div class="num" id="d-received">—</div><div class="label">Received</div></div>
+    <div class="card"><div class="num" id="d-processing">—</div><div class="label">Processing</div></div>
+    <div class="card"><div class="num" id="d-ready">—</div><div class="label">Ready</div></div>
+    <div class="card"><div class="num" id="d-delivered">—</div><div class="label">Delivered</div></div>
+  </div>
+  <div style="text-align:center; color:#aaa; font-size:13px;" id="dash-empty" style="display:none">No orders yet. Create your first order!</div>
+</div>
+
+<!-- NEW ORDER TAB -->
+<div id="tab-new-order" class="tab">
+  <div class="form-card">
+    <h2>Create New Order</h2>
+
+    <div id="price-display" class="price-list"></div>
+
+    <div class="form-row">
+      <div>
+        <label>Customer Name *</label>
+        <input type="text" id="customerName" placeholder="e.g. Rahul Sharma"/>
+      </div>
+      <div>
+        <label>Phone Number *</label>
+        <input type="text" id="phone" placeholder="e.g. 9876543210"/>
+      </div>
+    </div>
+
+    <label>Garments *</label>
+    <div id="garment-rows"></div>
+    <button class="btn-add" onclick="addGarmentRow()">+ Add Garment</button>
+
+    <div class="bill-preview" id="bill-preview">
+      <div style="font-size:13px; color:#555; margin-bottom:8px;">Bill Estimate</div>
+      <div id="bill-breakdown"></div>
+      <div class="total" id="bill-total"></div>
+    </div>
+
+    <div style="margin-top:20px; display:flex; gap:12px;">
+      <button class="btn btn-primary" onclick="submitOrder()">Place Order</button>
+      <button class="btn btn-outline" onclick="resetForm()">Clear</button>
+    </div>
+  </div>
+</div>
+
+<!-- ALL ORDERS TAB -->
+<div id="tab-orders" class="tab">
+  <div class="form-card" style="padding:16px;">
+    <div class="filters">
+      <div>
+        <label>Search by name / phone</label>
+        <input type="text" id="search-input" placeholder="Search..." oninput="loadOrders()"/>
+      </div>
+      <div>
+        <label>Filter by status</label>
+        <select id="status-filter" onchange="loadOrders()">
+          <option value="">All Statuses</option>
+          <option>RECEIVED</option>
+          <option>PROCESSING</option>
+          <option>READY</option>
+          <option>DELIVERED</option>
+        </select>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="loadOrders()">Refresh</button>
+    </div>
+  </div>
+
+  <div id="orders-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>Customer</th>
+          <th>Garments</th>
+          <th>Bill</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th>Update Status</th>
+        </tr>
+      </thead>
+      <tbody id="orders-tbody">
+        <tr><td colspan="7" style="text-align:center;color:#aaa;padding:40px;">No orders found.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:3000';
+let PRICES = {};
+let garmentCount = 0;
+
+// ── Init ──────────────────────────────────────────────────────────────────
+async function init() {
+  const res = await fetch(`${API}/prices`);
+  PRICES = await res.json();
+  renderPriceChips();
+  addGarmentRow();
+  loadDashboard();
+}
+
+function renderPriceChips() {
+  const el = document.getElementById('price-display');
+  el.innerHTML = Object.entries(PRICES)
+    .map(([k,v]) => `<span class="price-chip">${cap(k)} — ₹${v}</span>`)
+    .join('');
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'orders')    loadOrders();
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const res = await fetch(`${API}/dashboard`);
+  const d = await res.json();
+  document.getElementById('d-total').textContent      = d.totalOrders;
+  document.getElementById('d-revenue').textContent    = '₹' + d.totalRevenue;
+  document.getElementById('d-received').textContent   = d.ordersByStatus.RECEIVED   || 0;
+  document.getElementById('d-processing').textContent = d.ordersByStatus.PROCESSING || 0;
+  document.getElementById('d-ready').textContent      = d.ordersByStatus.READY      || 0;
+  document.getElementById('d-delivered').textContent  = d.ordersByStatus.DELIVERED  || 0;
+}
+
+// ── Garment rows ──────────────────────────────────────────────────────────
+function addGarmentRow() {
+  garmentCount++;
+  const id = 'g' + garmentCount;
+  const row = document.createElement('div');
+  row.className = 'garment-row';
+  row.id = id;
+  row.innerHTML = `
+    <div>
+      <label>Garment type</label>
+      <select onchange="updateBill()">
+        ${Object.keys(PRICES).map(k => `<option value="${k}">${cap(k)} — ₹${PRICES[k]}</option>`).join('')}
+        <option value="other">Other — ₹40</option>
+      </select>
+    </div>
+    <div>
+      <label>Qty</label>
+      <input type="number" value="1" min="1" oninput="updateBill()"/>
+    </div>
+    <button onclick="removeRow('${id}')">×</button>
+  `;
+  document.getElementById('garment-rows').appendChild(row);
+  updateBill();
+}
+
+function removeRow(id) {
+  const rows = document.querySelectorAll('.garment-row');
+  if (rows.length === 1) { toast('Need at least one garment!'); return; }
+  document.getElementById(id).remove();
+  updateBill();
+}
+
+function updateBill() {
+  const rows = document.querySelectorAll('.garment-row');
+  if (rows.length === 0) return;
+  let total = 0;
+  let breakdown = '';
+  rows.forEach(row => {
+    const type = row.querySelector('select').value;
+    const qty  = parseInt(row.querySelector('input').value) || 1;
+    const price = PRICES[type] || 40;
+    const sub = price * qty;
+    total += sub;
+    breakdown += `<div style="font-size:13px;color:#555;margin-bottom:4px;">${cap(type)} × ${qty} = ₹${sub}</div>`;
+  });
+  document.getElementById('bill-breakdown').innerHTML = breakdown;
+  document.getElementById('bill-total').textContent = 'Total: ₹' + total;
+  document.getElementById('bill-preview').style.display = 'block';
+}
+
+// ── Submit order ──────────────────────────────────────────────────────────
+async function submitOrder() {
+  const customerName = document.getElementById('customerName').value.trim();
+  const phone        = document.getElementById('phone').value.trim();
+  if (!customerName || !phone) { toast('Please enter customer name and phone.'); return; }
+
+  const garments = [];
+  document.querySelectorAll('.garment-row').forEach(row => {
+    garments.push({
+      type:     row.querySelector('select').value,
+      quantity: parseInt(row.querySelector('input').value) || 1
+    });
+  });
+
+  const res = await fetch(`${API}/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerName, phone, garments })
+  });
+
+  if (res.ok) {
+    const order = await res.json();
+    toast(`Order #${order.id.slice(0,8)} created! Bill: ₹${order.totalAmount}`);
+    resetForm();
+  } else {
+    const err = await res.json();
+    toast('Error: ' + err.error);
+  }
+}
+
+function resetForm() {
+  document.getElementById('customerName').value = '';
+  document.getElementById('phone').value = '';
+  document.getElementById('garment-rows').innerHTML = '';
+  garmentCount = 0;
+  document.getElementById('bill-preview').style.display = 'none';
+  addGarmentRow();
+}
+
+// ── Orders list ───────────────────────────────────────────────────────────
+async function loadOrders() {
+  const search = document.getElementById('search-input').value;
+  const status = document.getElementById('status-filter').value;
+  let url = `${API}/orders?`;
+  if (search) url += `search=${encodeURIComponent(search)}&`;
+  if (status) url += `status=${status}`;
+
+  const res  = await fetch(url);
+  const data = await res.json();
+  const tbody = document.getElementById('orders-tbody');
+
+  if (data.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#aaa;padding:40px;">No orders found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map(o => `
+    <tr>
+      <td style="font-family:monospace;font-size:11px;">${o.id.slice(0,8)}…</td>
+      <td>
+        <strong>${esc(o.customerName)}</strong><br>
+        <span style="color:#888;font-size:12px;">${esc(o.phone)}</span>
+      </td>
+      <td>
+        <ul class="garment-list">
+          ${o.garments.map(g => `<li>${cap(g.type)} × ${g.quantity}</li>`).join('')}
+        </ul>
+      </td>
+      <td><strong>₹${o.totalAmount}</strong></td>
+      <td><span class="badge badge-${o.status}">${o.status}</span></td>
+      <td style="font-size:12px;color:#888;">${new Date(o.createdAt).toLocaleDateString('en-IN', {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</td>
+      <td>
+        <select onchange="updateStatus('${o.id}', this.value)" style="font-size:12px;padding:5px 8px;">
+          <option value="">Change…</option>
+          <option>RECEIVED</option>
+          <option>PROCESSING</option>
+          <option>READY</option>
+          <option>DELIVERED</option>
+        </select>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function updateStatus(id, status) {
+  if (!status) return;
+  const res = await fetch(`${API}/orders/${id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+  if (res.ok) {
+    toast('Status updated to ' + status);
+    loadOrders();
+  }
+}
+
+// ── Utils ─────────────────────────────────────────────────────────────────
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function esc(s) { return s.replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+init();
+</script>
+</body>
+</html>
