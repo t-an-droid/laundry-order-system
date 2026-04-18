@@ -14,7 +14,7 @@ A mini AI-first system for a dry cleaning store to manage daily orders.
 
 ### Steps
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/t-an-droid/laundry-order-system
 cd laundry-order-system
 npm install
 node server.js
